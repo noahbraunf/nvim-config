@@ -17,7 +17,7 @@ return {
   --   dir = "~/.config/nvim/lua/user/typst_viewer.lua",
   -- },
   {
-    "williamboman/mason.nvim",
+    "mason-org/mason.nvim",
     opts = {
       ensure_installed = {
         "tinymist",

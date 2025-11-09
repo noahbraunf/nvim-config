@@ -9,6 +9,6 @@ return {
   -- you can set set configuration options here
   config = function()
     vim.opt.background = "light"
-    vim.cmd.colorscheme("zenbones")
+    vim.cmd.colorscheme("zenwritten")
   end,
 }

@@ -28,7 +28,16 @@ return {
           filetypes = { "c", "cpp", "objc", "objcpp", "metal" },
         },
         tinymist = {
-          filetypes = { "typst", "typ" },
+          root_dir = function()
+            return vim.fn.getcwd()
+          end,
+          settings = {
+            projectResolution = "lockDatabase",
+            exportPdf = "onSave",
+            rootPath = "-",
+            formatterMode = "typstyle",
+            formatterPrintWidth = "80",
+          },
         },
         zls = {
           mason = false,
@@ -42,7 +51,6 @@ return {
         ocamllsp = {
           mason = false,
           cmd = { "ocamllsp", "--fallback-read-dot-merlin" },
-          root_markers = { "*.opam", ".merlin", ".git" },
         },
       },
     },

@@ -36,7 +36,7 @@ vim.keymap.set("n", "<leader>U", function()
 end, { desc = "Undotree" })
 
 -- Built-in DiffTool (0.12)
-vim.keymap.set("n", "<leader>D", function()
+vim.keymap.set("n", "<leader>gD", function()
   vim.cmd.packadd("nvim.difftool")
   vim.cmd("DiffTool")
 end, { desc = "DiffTool" })

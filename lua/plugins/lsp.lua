@@ -2,6 +2,15 @@ return {
   {
     "neovim/nvim-lspconfig",
     opts = {
+      diagnostics = {
+        virtual_text = {
+          current_line = true,
+        },
+        virtual_lines = false,
+      },
+      codelens = {
+        enabled = true,
+      },
       setup = {
         clangd = function(_, opts)
           opts.capabilities.offsetEncoding = { "utf-16" }
@@ -9,20 +18,8 @@ return {
         rust_analyzer = function()
           return true
         end,
-        tinymist = function(_, opts)
-          opts.root_dir = function(_, _)
-            return vim.fn.getcwd()
-          end
-        end,
-        ocamllsp = function(_, opts)
-          opts.root_dir = require("lspconfig").util.root_pattern("*.opam", "*.merlin", ".git")
-          opts.cmd = { "ocamllsp", "--fallback-read-dot-merlin" }
-        end,
         sourcekit = function(_, opts)
           opts.capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
-          return true
-        end,
-        zls = function(_, opts)
           return true
         end,
       },
@@ -31,17 +28,7 @@ return {
           filetypes = { "c", "cpp", "objc", "objcpp", "metal" },
         },
         tinymist = {
-          root_dir = function()
-            return vim.fn.getcwd()
-          end,
-          --- See [Tinymist Server Configuration](https://github.com/Myriad-Dreamin/tinymist/blob/main/Configuration.md) for references.
-          settings = {
-            projectResolution = "lockDatabase",
-            exportPdf = "onSave",
-            rootPath = "-",
-            formatterMode = "typstyle",
-            formatterPrintWidth = "80",
-          },
+          filetypes = { "typst", "typ" },
         },
         zls = {
           mason = false,
@@ -54,14 +41,10 @@ return {
         },
         ocamllsp = {
           mason = false,
+          cmd = { "ocamllsp", "--fallback-read-dot-merlin" },
+          root_markers = { "*.opam", ".merlin", ".git" },
         },
       },
-    },
-  },
-  {
-    "mason-org/mason-lspconfig.nvim",
-    opts = {
-      ensure_installed = {},
     },
   },
   {

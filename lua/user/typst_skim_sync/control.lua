@@ -1,29 +1,18 @@
+local websocat = require("user.typst_skim_sync._websocat")
 local M = {}
-
-local function find_websocat()
-  -- typst-preview.nvim downloads websocat into its data dir; reuse it.
-  local candidates = {
-    vim.fn.stdpath("data") .. "/typst-preview/websocat.aarch64-apple-darwin",
-    vim.fn.stdpath("data") .. "/typst-preview/websocat_aarch64-apple-darwin",
-    vim.fn.stdpath("data") .. "/typst-preview/websocat",
-  }
-  for _, p in ipairs(candidates) do
-    if vim.fn.executable(p) == 1 then return p end
-  end
-  if vim.fn.executable("websocat") == 1 then return "websocat" end
-  return nil
-end
 
 ---Connect to the control plane and return a handle.
 ---@param host_port string e.g. "127.0.0.1:23626"
 ---@return { send: fun(msg: table), kill: fun() }
 function M.connect(host_port)
-  local bin = assert(find_websocat(), "websocat not found")
+  local bin = assert(websocat.find(), "websocat not found")
   local stdin = assert(vim.uv.new_pipe())
   local stdout = assert(vim.uv.new_pipe())
   local stderr = assert(vim.uv.new_pipe())
   local handle
+  local dead = false
   local function close_all()
+    dead = true
     pcall(function() if not stdin:is_closing() then stdin:close() end end)
     pcall(function() if not stdout:is_closing() then stdout:read_stop(); stdout:close() end end)
     pcall(function() if not stderr:is_closing() then stderr:read_stop(); stderr:close() end end)
@@ -33,12 +22,16 @@ function M.connect(host_port)
     args = { "-B", "10485760", "--origin", "http://localhost", "ws://" .. host_port .. "/" },
     stdio = { stdin, stdout, stderr },
   }, function(_) close_all() end)
-  assert(handle, "vim.uv.spawn failed for websocat")
-  stdout:read_start(function(_, _) end)  -- drain; control plane responses are not used in v1
+  if not handle then
+    close_all()
+    error("vim.uv.spawn failed for websocat")
+  end
+  stdout:read_start(function(_, _) end) -- drain; control plane responses are not used in v1
   stderr:read_start(function(_, _) end)
   return {
     send = function(msg)
-      stdin:write(vim.json.encode(msg) .. "\n")
+      if dead then return end
+      pcall(function() stdin:write(vim.json.encode(msg) .. "\n") end)
     end,
     kill = function()
       pcall(function() handle:kill("sigterm") end)

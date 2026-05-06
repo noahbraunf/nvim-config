@@ -51,16 +51,21 @@ function M.is_installed()
 end
 
 ---@param pdf_path string
+---@return boolean
 function M.open_pdf(pdf_path)
-  run_jxa(M._build_open_pdf_js(pdf_path))
+  return run_jxa(M._build_open_pdf_js(pdf_path))
 end
 
+---Jump Skim's open PDF to (page, x, y). Page is 1-based; x/y are PDF user-space pt.
+---Named `goto_page` rather than `goto` because `goto` is a reserved keyword in Lua 5.2+
+---(stylua/lua_ls reject `M.goto`); LuaJIT/Neovim happens to accept it but tooling does not.
 ---@param pdf_path string
 ---@param page integer
 ---@param x number
 ---@param y number
-function M.goto(pdf_path, page, x, y)
-  run_jxa(M._build_goto_js(pdf_path, page, x, y))
+---@return boolean
+function M.goto_page(pdf_path, page, x, y)
+  return run_jxa(M._build_goto_js(pdf_path, page, x, y))
 end
 
 return M

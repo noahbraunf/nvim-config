@@ -49,4 +49,13 @@ describe("skim shell wrapper", function()
     -- a bare ' inside the single-quoted shell argument would close it; verify our '\'' escape
     assert.is_not_nil(captured:find("'\\''"))
   end)
+
+  it("is_installed invokes osascript with the Skim id query", function()
+    local captured
+    vim.fn.system = function(cmd) captured = cmd; return "" end
+    skim.is_installed()
+    assert.is_not_nil(captured:find("osascript"))
+    assert.is_not_nil(captured:find("Skim"))
+    assert.is_not_nil(captured:find("%.id%(%)"))
+  end)
 end)

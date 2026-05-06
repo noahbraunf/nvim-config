@@ -2,6 +2,7 @@ local process = require("user.typst_skim_sync.process")
 local control = require("user.typst_skim_sync.control")
 local data = require("user.typst_skim_sync.data")
 local skim = require("user.typst_skim_sync.skim")
+local websocat = require("user.typst_skim_sync._websocat")
 
 local M = {}
 
@@ -21,18 +22,25 @@ function M._pdf_path_for(main_file)
   return (main_file:gsub("%.typ$", ".pdf"))
 end
 
+---Returns true if the current buffer's path matches the file the sync session was started for.
+---Prevents sending panelScrollTo/updateMemoryFiles for unrelated .typ buffers the user may open.
+local function buf_is_main()
+  return state and vim.fn.expand("%:p") == state.main_file
+end
+
 local function setup_autocmds()
   local group = vim.api.nvim_create_augroup("TypstSkimSync", { clear = true })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
     group = group,
     pattern = "*.typ",
     callback = function()
-      if not state then return end
+      if not buf_is_main() then return end
       if state.debounce_timer then state.debounce_timer:stop(); state.debounce_timer:close() end
       state.debounce_timer = vim.uv.new_timer()
       state.debounce_timer:start(80, 0, vim.schedule_wrap(function()
+        if not buf_is_main() then return end
         local cur = vim.api.nvim_win_get_cursor(0)
-        control.scroll_to(state.ctrl, vim.fn.expand("%:p"), cur[1] - 1, cur[2])
+        control.scroll_to(state.ctrl, state.main_file, cur[1] - 1, cur[2])
         if state.debounce_timer then state.debounce_timer:close(); state.debounce_timer = nil end
       end))
     end,
@@ -41,10 +49,10 @@ local function setup_autocmds()
     group = group,
     pattern = "*.typ",
     callback = function()
-      if not state then return end
+      if not buf_is_main() then return end
       local buf = vim.api.nvim_get_current_buf()
       local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-      control.update_memory_file(state.ctrl, vim.fn.expand("%:p"), content)
+      control.update_memory_file(state.ctrl, state.main_file, content)
     end,
   })
   return group
@@ -54,6 +62,13 @@ function M.start()
   if state then vim.notify("TypstSkimSync already running", vim.log.levels.WARN); return end
   if not skim.is_installed() then
     vim.notify("Skim is not installed", vim.log.levels.ERROR); return
+  end
+  if not websocat.find() then
+    vim.notify("websocat not found (install typst-preview.nvim or put websocat on PATH)", vim.log.levels.ERROR); return
+  end
+  if not (vim.fn.executable(vim.fn.expand("~/.local/share/nvim/mason/bin/tinymist")) == 1
+       or vim.fn.executable("tinymist") == 1) then
+    vim.notify("tinymist not found (run :Mason and install tinymist)", vim.log.levels.ERROR); return
   end
   local main_file = vim.fn.expand("%:p")
   if not main_file:match("%.typ$") then
@@ -99,9 +114,9 @@ function M.stop()
 end
 
 function M.sync_now()
-  if not state then return end
+  if not buf_is_main() then return end
   local cur = vim.api.nvim_win_get_cursor(0)
-  control.scroll_to(state.ctrl, vim.fn.expand("%:p"), cur[1] - 1, cur[2])
+  control.scroll_to(state.ctrl, state.main_file, cur[1] - 1, cur[2])
 end
 
 function M.is_running()

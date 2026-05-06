@@ -4,7 +4,9 @@ local data = require("user.typst_skim_sync.data")
 local skim = require("user.typst_skim_sync.skim")
 local websocat = require("user.typst_skim_sync._websocat")
 
-local M = {}
+local M = {
+  debug = false,
+}
 
 ---@class State
 ---@field server { kill: fun() }
@@ -107,6 +109,12 @@ function M.start()
   server = process.spawn(main_file, root, function(hosts)
     local ctrl = control.connect(hosts.control)
     local d = data.connect(hosts.data, function(jump)
+      if M.debug then
+        vim.notify(
+          string.format("typst-skim-sync: jump page=%d x=%.2f y=%.2f", jump.page, jump.x, jump.y),
+          vim.log.levels.INFO
+        )
+      end
       skim.goto_page(pdf, jump.page, jump.x, jump.y)
     end)
     state = {

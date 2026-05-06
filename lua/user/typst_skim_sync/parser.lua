@@ -4,7 +4,7 @@ local M = {}
 ---Returns nil if no jump line is present (binary frames, viewport echoes, etc.).
 ---@param chunk string
 ---@return { page: integer, x: number, y: number }?
-function M.parse_jump_lines(chunk)
+function M.parse_jump(chunk)
   if not chunk or chunk == "" then
     return nil
   end

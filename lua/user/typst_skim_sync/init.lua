@@ -59,7 +59,11 @@ function M.start()
   if not main_file:match("%.typ$") then
     vim.notify("Not a typst buffer", vim.log.levels.ERROR); return
   end
-  local root = vim.fn.getcwd()
+  -- Tinymist refuses to start preview if main_file is not inside --root.
+  -- Use cwd when it's an ancestor (matches the user's tinymist LSP config),
+  -- otherwise fall back to the file's directory.
+  local cwd = vim.fn.getcwd()
+  local root = vim.startswith(main_file, cwd .. "/") and cwd or vim.fn.fnamemodify(main_file, ":h")
   local pdf = M._pdf_path_for(main_file)
   local server
   server = process.spawn(main_file, root, function(hosts)

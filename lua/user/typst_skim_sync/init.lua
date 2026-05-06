@@ -61,6 +61,13 @@ local function setup_autocmds()
     callback = function()
       if not buf_is_main() then return end
       local cur = vim.api.nvim_win_get_cursor(0)
+      -- Push the saved buffer to tinymist preview's in-memory model. Without
+      -- this, panelScrollTo resolves against whatever content the file had
+      -- when preview was spawned — so cursor positions past the original
+      -- length silently clamp to the last page.
+      local buf = vim.api.nvim_get_current_buf()
+      local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+      control.update_memory_file(state.ctrl, state.main_file, content)
       compile(state.main_file, state.pdf, state.root, function(ok)
         if not ok then
           vim.notify("typst-skim-sync: tinymist compile failed", vim.log.levels.WARN)

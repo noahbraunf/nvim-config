@@ -12,8 +12,31 @@ local M = {}
 ---@field data { kill: fun() }
 ---@field main_file string
 ---@field pdf string
+---@field root string
 ---@field augroup integer
 local state = nil
+
+local function find_tinymist()
+  local mason = vim.fn.expand("~/.local/share/nvim/mason/bin/tinymist")
+  if vim.fn.executable(mason) == 1 then return mason end
+  if vim.fn.executable("tinymist") == 1 then return "tinymist" end
+  return nil
+end
+
+---Run `tinymist compile` to write a fresh PDF, then call on_done(ok).
+---We do this from BufWritePost ourselves rather than relying on the LSP's
+---exportPdf=onSave hook, which has been observed not to fire reliably.
+---@param main_file string
+---@param pdf string
+---@param root string
+---@param on_done fun(ok: boolean)
+local function compile(main_file, pdf, root, on_done)
+  local bin = find_tinymist()
+  if not bin then on_done(false); return end
+  vim.uv.spawn(bin, {
+    args = { "compile", "--root", root, main_file, pdf },
+  }, vim.schedule_wrap(function(code) on_done(code == 0) end))
+end
 
 ---@param main_file string
 ---@return string
@@ -29,19 +52,23 @@ end
 
 local function setup_autocmds()
   local group = vim.api.nvim_create_augroup("TypstSkimSync", { clear = true })
-  -- Sync on save only: tinymist's exportPdf=onSave re-renders the PDF, Skim
-  -- auto-reloads, and we then ask tinymist to resolve cursor → page coords.
+  -- On save: compile the PDF ourselves (the LSP's exportPdf hook isn't
+  -- reliable), then once it's on disk, ask tinymist preview to resolve
+  -- cursor → page coords and tell Skim to jump.
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = group,
     pattern = "*.typ",
     callback = function()
       if not buf_is_main() then return end
-      -- Defer briefly so tinymist has time to re-export the PDF before Skim is told to jump.
-      vim.defer_fn(function()
+      local cur = vim.api.nvim_win_get_cursor(0)
+      compile(state.main_file, state.pdf, state.root, function(ok)
+        if not ok then
+          vim.notify("typst-skim-sync: tinymist compile failed", vim.log.levels.WARN)
+          return
+        end
         if not buf_is_main() then return end
-        local cur = vim.api.nvim_win_get_cursor(0)
         control.scroll_to(state.ctrl, state.main_file, cur[1] - 1, cur[2])
-      end, 150)
+      end)
     end,
   })
   return group
@@ -81,6 +108,7 @@ function M.start()
       data = d,
       main_file = main_file,
       pdf = pdf,
+      root = root,
       augroup = setup_autocmds(),
     }
     skim.open_pdf(pdf)

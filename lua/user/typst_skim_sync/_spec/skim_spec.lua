@@ -1,0 +1,52 @@
+local skim = require("user.typst_skim_sync.skim")
+
+describe("skim builders", function()
+  it("_build_open_pdf_js embeds the path and opens it", function()
+    local js = skim._build_open_pdf_js("/tmp/foo.pdf")
+    assert.is_not_nil(js:find('Application%("Skim"%)'))
+    assert.is_not_nil(js:find('Path%("/tmp/foo%.pdf"%)'))
+    assert.is_not_nil(js:find("app%.open"))
+  end)
+
+  it("_build_goto_js converts 1-based page to 0-indexed pages[]", function()
+    local js = skim._build_goto_js("/tmp/foo.pdf", 3, 100.5, 200)
+    assert.is_not_nil(js:find("pages%[2%]"))
+    assert.is_not_nil(js:find("x: 100%.5"))
+    assert.is_not_nil(js:find("y: 200"))
+  end)
+
+  it("_build_open_pdf_js escapes embedded quotes via %q", function()
+    local js = skim._build_open_pdf_js([[/tmp/wei"rd.pdf]])
+    -- The raw " must not appear unescaped inside Path("...")
+    assert.is_not_nil(js:find([[Path%("/tmp/wei\"rd%.pdf"%)]])
+                   or js:find([[Path%("/tmp/wei\\"rd%.pdf"%)]]))
+  end)
+end)
+
+describe("skim shell wrapper", function()
+  local original_system, original_shell_error
+
+  before_each(function()
+    original_system = vim.fn.system
+    original_shell_error = vim.v.shell_error
+  end)
+
+  after_each(function()
+    vim.fn.system = original_system
+  end)
+
+  it("passes JXA via osascript -l JavaScript -e", function()
+    local captured
+    vim.fn.system = function(cmd) captured = cmd; return "" end
+    skim.open_pdf("/tmp/foo.pdf")
+    assert.is_not_nil(captured:find("osascript %-l JavaScript %-e"))
+  end)
+
+  it("escapes single quotes in the JXA payload for the shell", function()
+    local captured
+    vim.fn.system = function(cmd) captured = cmd; return "" end
+    skim.open_pdf("/tmp/it's.pdf")
+    -- a bare ' inside the single-quoted shell argument would close it; verify our '\'' escape
+    assert.is_not_nil(captured:find("'\\''"))
+  end)
+end)

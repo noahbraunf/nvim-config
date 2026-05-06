@@ -22,6 +22,11 @@ return {
           opts.capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
           return true
         end,
+        -- Register typos_lsp config but don't auto-enable; toggled per-buffer via <leader>uz.
+        typos_lsp = function(_, sopts)
+          vim.lsp.config("typos_lsp", sopts)
+          return true
+        end,
       },
       servers = {
         clangd = {
@@ -52,6 +57,7 @@ return {
           mason = false,
           cmd = { "ocamllsp", "--fallback-read-dot-merlin" },
         },
+        typos_lsp = {},
       },
     },
   },

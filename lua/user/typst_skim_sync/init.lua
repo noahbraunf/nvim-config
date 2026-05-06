@@ -13,7 +13,6 @@ local M = {}
 ---@field main_file string
 ---@field pdf string
 ---@field augroup integer
----@field debounce_timer? userdata
 local state = nil
 
 ---@param main_file string
@@ -30,29 +29,19 @@ end
 
 local function setup_autocmds()
   local group = vim.api.nvim_create_augroup("TypstSkimSync", { clear = true })
-  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
+  -- Sync on save only: tinymist's exportPdf=onSave re-renders the PDF, Skim
+  -- auto-reloads, and we then ask tinymist to resolve cursor → page coords.
+  vim.api.nvim_create_autocmd("BufWritePost", {
     group = group,
     pattern = "*.typ",
     callback = function()
       if not buf_is_main() then return end
-      if state.debounce_timer then state.debounce_timer:stop(); state.debounce_timer:close() end
-      state.debounce_timer = vim.uv.new_timer()
-      state.debounce_timer:start(80, 0, vim.schedule_wrap(function()
+      -- Defer briefly so tinymist has time to re-export the PDF before Skim is told to jump.
+      vim.defer_fn(function()
         if not buf_is_main() then return end
         local cur = vim.api.nvim_win_get_cursor(0)
         control.scroll_to(state.ctrl, state.main_file, cur[1] - 1, cur[2])
-        if state.debounce_timer then state.debounce_timer:close(); state.debounce_timer = nil end
-      end))
-    end,
-  })
-  vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
-    group = group,
-    pattern = "*.typ",
-    callback = function()
-      if not buf_is_main() then return end
-      local buf = vim.api.nvim_get_current_buf()
-      local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
-      control.update_memory_file(state.ctrl, state.main_file, content)
+      end, 150)
     end,
   })
   return group
@@ -108,7 +97,6 @@ function M.stop()
   pcall(state.data.kill)
   pcall(state.ctrl.kill)
   pcall(state.server.kill)
-  if state.debounce_timer then pcall(function() state.debounce_timer:close() end) end
   state = nil
   vim.notify("TypstSkimSync stopped", vim.log.levels.INFO)
 end

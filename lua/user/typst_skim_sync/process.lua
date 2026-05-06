@@ -58,19 +58,27 @@ function M.spawn(main_file, root, on_ready, on_exit)
     if hits.data then data_host = hits.data end
     maybe_ready()
   end
-  local handle = assert(vim.uv.spawn(bin, {
+  local handle, pid
+  local function close_pipes()
+    pcall(function() if not stdout:is_closing() then stdout:read_stop(); stdout:close() end end)
+    pcall(function() if not stderr:is_closing() then stderr:read_stop(); stderr:close() end end)
+  end
+  handle, pid = vim.uv.spawn(bin, {
     args = args,
     stdio = { nil, stdout, stderr },
   }, function(code)
+    close_pipes()
+    pcall(function() if handle and not handle:is_closing() then handle:close() end end)
     if on_exit then vim.schedule(function() on_exit(code) end) end
-  end))
+  end)
+  assert(handle, "vim.uv.spawn failed for tinymist")
   stdout:read_start(function(_, data) if data then on_chunk(data) end end)
   stderr:read_start(function(_, data) if data then on_chunk(data) end end)
   return {
+    pid = pid,
     kill = function()
       pcall(function() handle:kill("sigterm") end)
-      pcall(function() stdout:close() end)
-      pcall(function() stderr:close() end)
+      -- exit callback above will close pipes and the handle
     end,
   }
 end

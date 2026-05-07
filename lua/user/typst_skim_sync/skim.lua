@@ -1,4 +1,11 @@
-local M = {}
+local M = {
+  -- Vertical breathing room (pt) above the cursor target after the y-flip.
+  -- Skim's go({at: {x, y}}) puts (x, y) at the top edge of the viewport,
+  -- which clips the target line (especially when source lines word-wrap in
+  -- the rendered PDF). Bumping y up in PDF user space pulls the viewport
+  -- target line down so a few rendered lines of context appear above it.
+  scroll_offset_pt = 60,
+}
 
 ---Escape a string for embedding inside a single-quoted shell argument.
 ---Replaces ' with '\'' (close, escape, reopen).
@@ -38,8 +45,9 @@ function M._build_goto_js(pdf_path, page, x, y)
     [[var doc = docs[0]; var pg = doc.pages[%d]; ]] ..
     [[var b = pg.mediaBounds(); ]] ..
     [[var h = Math.abs(b.height); ]] ..
-    [[doc.go({ to: pg, at: { x: %s, y: h - %s } });]],
-    pdf_path, idx, tostring(x), tostring(y)
+    [[var ty = Math.min(h, h - %s + %s); ]] ..
+    [[doc.go({ to: pg, at: { x: %s, y: ty } });]],
+    pdf_path, idx, tostring(y), tostring(M.scroll_offset_pt), tostring(x)
   )
 end
 

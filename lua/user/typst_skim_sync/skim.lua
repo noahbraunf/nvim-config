@@ -1,9 +1,13 @@
 local M = {
-  -- Vertical breathing room (pt) above the cursor target after the y-flip.
+  -- Vertical breathing room above the cursor target after the y-flip.
   -- Skim's go({at: {x, y}}) puts (x, y) at the top edge of the viewport,
   -- which clips the target line (especially when source lines word-wrap in
   -- the rendered PDF). Bumping y up in PDF user space pulls the viewport
   -- target line down so a few rendered lines of context appear above it.
+  --
+  -- The value is divided by Skim's current scale factor at runtime so the
+  -- on-screen offset stays consistent regardless of zoom — at 200% zoom,
+  -- 60pt offset becomes 30pt in PDF space (still ~60 screen-pt visible).
   scroll_offset_pt = 60,
 }
 
@@ -45,7 +49,8 @@ function M._build_goto_js(pdf_path, page, x, y)
     [[var doc = docs[0]; var pg = doc.pages[%d]; ]] ..
     [[var b = pg.mediaBounds(); ]] ..
     [[var h = Math.abs(b.height); ]] ..
-    [[var ty = Math.min(h, h - %s + %s); ]] ..
+    [[var sf = 1; try { sf = doc.viewSettings().scaleFactor || 1; } catch (e) {} ]] ..
+    [[var ty = Math.min(h, h - %s + (%s / sf)); ]] ..
     [[doc.go({ to: pg, at: { x: %s, y: ty } });]],
     pdf_path, idx, tostring(y), tostring(M.scroll_offset_pt), tostring(x)
   )

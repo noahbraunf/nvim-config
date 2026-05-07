@@ -21,8 +21,9 @@ describe("skim builders", function()
     local js = skim._build_goto_js("/tmp/foo.pdf", 1, 0, 0)
     assert.is_not_nil(js:find("mediaBounds"))
     assert.is_not_nil(js:find("Math%.abs"))
-    -- offset is included in the y computation to pull the target down from the viewport top
-    assert.is_not_nil(js:find("%+ 60"))
+    assert.is_not_nil(js:find("scaleFactor"))
+    -- offset is divided by scale factor to keep visual offset constant across zoom
+    assert.is_not_nil(js:find("60 / sf"))
   end)
 
   it("_build_open_pdf_js escapes embedded quotes via %q", function()

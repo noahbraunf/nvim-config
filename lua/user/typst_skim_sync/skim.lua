@@ -21,6 +21,9 @@ function M._build_open_pdf_js(pdf_path)
 end
 
 ---Pure: build the JXA snippet that navigates to (page, x, y).
+---x/y come from tinymist in typst frame space (top-left origin).
+---Skim's `go({at})` uses PDF user space (bottom-left origin), so we
+---read the page's bounds at runtime and flip y to `height - y`.
 ---@param pdf_path string
 ---@param page integer 1-based
 ---@param x number pt
@@ -32,7 +35,10 @@ function M._build_goto_js(pdf_path, page, x, y)
     [[var app = Application("Skim"); var p = Path(%q); ]] ..
     [[var docs = app.documents.whose({ file: { _equals: p } }); ]] ..
     [[if (docs.length === 0) { app.open(p); docs = app.documents.whose({ file: { _equals: p } }); } ]] ..
-    [[var doc = docs[0]; doc.go({ to: doc.pages[%d], at: { x: %s, y: %s } });]],
+    [[var doc = docs[0]; var pg = doc.pages[%d]; ]] ..
+    [[var b = pg.mediaBounds(); ]] ..
+    [[var h = Math.abs(b.height); ]] ..
+    [[doc.go({ to: pg, at: { x: %s, y: h - %s } });]],
     pdf_path, idx, tostring(x), tostring(y)
   )
 end

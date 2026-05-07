@@ -58,9 +58,9 @@ local function setup_autocmds()
   -- reliable), then once it's on disk, ask tinymist preview to resolve
   -- cursor → page coords and tell Skim to jump.
   local function log(msg)
-    -- Use print rather than vim.notify so messages land in :messages directly
-    -- (snacks.notifier / noice intercept vim.notify and route to popup history).
-    if M.debug then print("typst-skim-sync: " .. msg) end
+    if not M.debug then return end
+    local f = io.open("/tmp/tss-debug.log", "a")
+    if f then f:write(os.date("%H:%M:%S ") .. msg .. "\n"); f:close() end
   end
   vim.api.nvim_create_autocmd("BufWritePost", {
     group = group,
@@ -116,7 +116,12 @@ function M.start()
     local ctrl = control.connect(hosts.control)
     local d = data.connect(hosts.data, function(jump)
       if M.debug then
-        print(string.format("typst-skim-sync: jump page=%d x=%.2f y=%.2f", jump.page, jump.x, jump.y))
+        local f = io.open("/tmp/tss-debug.log", "a")
+        if f then
+          f:write(string.format("%s jump page=%d x=%.2f y=%.2f\n",
+            os.date("%H:%M:%S"), jump.page, jump.x, jump.y))
+          f:close()
+        end
       end
       skim.goto_page(pdf, jump.page, jump.x, jump.y)
     end)

@@ -15,6 +15,10 @@ return {
   },
   {
     "saghen/blink.cmp",
+    dependencies = { "saghen/blink.lib" },
+    build = function()
+      require("blink.cmp").build():pwait(60000)
+    end,
     ---@module 'blink.cmp'
     ---@type blink.cmp.Config
     opts = {
@@ -34,7 +38,6 @@ return {
           enabled = true,
         },
       },
-
       keymap = {
         preset = "super-tab",
         ["<Tab>"] = {

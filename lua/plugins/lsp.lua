@@ -12,16 +12,6 @@ return {
         enabled = true,
       },
       setup = {
-        clangd = function(_, opts)
-          opts.capabilities.offsetEncoding = { "utf-16" }
-        end,
-        rust_analyzer = function()
-          return true
-        end,
-        sourcekit = function(_, opts)
-          opts.capabilities.workspace.didChangeWatchedFiles.dynamicRegistration = true
-          return true
-        end,
         -- Register typos_lsp config but don't auto-enable; toggled per-buffer via <leader>uz.
         typos_lsp = function(_, sopts)
           vim.lsp.config("typos_lsp", sopts)
@@ -33,15 +23,11 @@ return {
           filetypes = { "c", "cpp", "objc", "objcpp", "metal" },
         },
         tinymist = {
-          root_dir = function()
-            return vim.fn.getcwd()
-          end,
           settings = {
             projectResolution = "lockDatabase",
             exportPdf = "onSave",
-            rootPath = "-",
             formatterMode = "typstyle",
-            formatterPrintWidth = "80",
+            formatterPrintWidth = 80,
           },
         },
         zls = {

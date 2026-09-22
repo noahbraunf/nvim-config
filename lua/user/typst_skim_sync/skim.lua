@@ -11,22 +11,14 @@ local M = {
   scroll_offset_pt = 60,
 }
 
----Escape a string for embedding inside a single-quoted shell argument.
----Replaces ' with '\'' (close, escape, reopen).
----@param s string
----@return string
-local function shell_squote(s)
-  return "'" .. s:gsub("'", "'\\''") .. "'"
-end
-
 ---Pure: build the JXA snippet that opens (or reverts) a PDF.
 ---@param pdf_path string
 ---@return string
 function M._build_open_pdf_js(pdf_path)
   return string.format(
-    [[var app = Application("Skim"); var p = Path(%q); ]] ..
-    [[try { var d = app.documents.whose({ file: { _equals: p } }); ]] ..
-    [[if (d.length > 0) app.revert(d); } catch (e) {}; app.open(p);]],
+    [[var app = Application("Skim"); var p = Path(%q); ]]
+      .. [[try { var d = app.documents.whose({ file: { _equals: p } }); ]]
+      .. [[if (d.length > 0) app.revert(d); } catch (e) {}; app.open(p);]],
     pdf_path
   )
 end
@@ -43,30 +35,34 @@ end
 function M._build_goto_js(pdf_path, page, x, y)
   local idx = page - 1
   return string.format(
-    [[var app = Application("Skim"); var p = Path(%q); ]] ..
-    [[var docs = app.documents.whose({ file: { _equals: p } }); ]] ..
-    [[if (docs.length === 0) { app.open(p); docs = app.documents.whose({ file: { _equals: p } }); } ]] ..
-    [[var doc = docs[0]; var pg = doc.pages[%d]; ]] ..
-    [[var b = pg.mediaBounds(); ]] ..
-    [[var h = Math.abs(b.height); ]] ..
-    [[var sf = 1; try { sf = doc.viewSettings().scaleFactor || 1; } catch (e) {} ]] ..
-    [[var ty = Math.min(h, h - %s + (%s / sf)); ]] ..
-    [[doc.go({ to: pg, at: { x: %s, y: ty } });]],
-    pdf_path, idx, tostring(y), tostring(M.scroll_offset_pt), tostring(x)
+    [[var app = Application("Skim"); var p = Path(%q); ]]
+      .. [[var docs = app.documents.whose({ file: { _equals: p } }); ]]
+      .. [[if (docs.length === 0) { app.open(p); docs = app.documents.whose({ file: { _equals: p } }); } ]]
+      .. [[var doc = docs[0]; var pg = doc.pages[%d]; ]]
+      .. [[var b = pg.mediaBounds(); ]]
+      .. [[var h = Math.abs(b.height); ]]
+      .. [[var sf = 1; try { sf = doc.viewSettings().scaleFactor || 1; } catch (e) {} ]]
+      .. [[var ty = Math.min(h, h - %s + (%s / sf)); ]]
+      .. [[doc.go({ to: pg, at: { x: %s, y: ty } });]],
+    pdf_path,
+    idx,
+    tostring(y),
+    tostring(M.scroll_offset_pt),
+    tostring(x)
   )
 end
 
 ---Run a JXA snippet via osascript. Returns true on success.
 local function run_jxa(js)
-  local cmd = "osascript -l JavaScript -e " .. shell_squote(js)
-  vim.fn.system(cmd)
-  return vim.v.shell_error == 0
+  local ok, result = pcall(function()
+    return vim.system({ "osascript", "-l", "JavaScript", "-e", js }, { text = true }):wait()
+  end)
+  return ok and result.code == 0
 end
 
 ---@return boolean
 function M.is_installed()
-  vim.fn.system("osascript -l JavaScript -e 'Application(\"Skim\").id()'")
-  return vim.v.shell_error == 0
+  return run_jxa('Application("Skim").id()')
 end
 
 ---@param pdf_path string

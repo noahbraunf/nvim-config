@@ -3,10 +3,10 @@
 -- Add any additional keymaps here
 
 -- Delete blank lines below/above cursor
-vim.keymap.set("n", "<C-j>", "m`:silent +g/\\m^\\s*$/d<CR>``:noh<CR>", { silent = true })
-vim.keymap.set("n", "<C-k>", "m`:silent -g/\\m^\\s*$/d<CR>``:noh<CR>", { silent = true })
+vim.keymap.set("n", "<C-j>", "m`:silent +g/\\m^\\s*$/d<CR>``:noh<CR>", { silent = true, desc = "Delete Blank Lines Below" })
+vim.keymap.set("n", "<C-k>", "m`:silent -g/\\m^\\s*$/d<CR>``:noh<CR>", { silent = true, desc = "Delete Blank Lines Above" })
 
-vim.keymap.set("n", "<leader><CR>", ":make<CR>", { noremap = true, silent = true })
+vim.keymap.set("n", "<leader><CR>", ":make<CR>", { noremap = true, silent = true, desc = "Run :make" })
 
 -- Toggle diagnostic virtual lines (0.11, replaces lsp_lines.nvim)
 Snacks.toggle({
@@ -26,8 +26,27 @@ Snacks.toggle({
   end,
 }):map("<leader>uv")
 
--- :lsp command (0.12) — unified LSP management
-vim.keymap.set("n", "<leader>cL", "<cmd>lsp<cr>", { desc = "LSP Management" })
+-- LSP status / management (0.11+ unified checkhealth view)
+vim.keymap.set("n", "<leader>cL", "<cmd>checkhealth vim.lsp<cr>", { desc = "LSP Status" })
+
+-- Toggle typos_lsp for the current buffer.
+-- Overrides LazyVim's <leader>uz "Toggle Zen Mode" — intentional, zen mode unused.
+pcall(vim.keymap.del, "n", "<leader>uz")
+Snacks.toggle({
+  name = "Typos LSP (buffer)",
+  get = function()
+    return #vim.lsp.get_clients({ bufnr = 0, name = "typos_lsp" }) > 0
+  end,
+  set = function(state)
+    if state then
+      vim.lsp.start(vim.lsp.config["typos_lsp"])
+    else
+      for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0, name = "typos_lsp" })) do
+        vim.lsp.buf_detach_client(0, c.id)
+      end
+    end
+  end,
+}):map("<leader>uz")
 
 -- Built-in Undotree (0.12)
 vim.keymap.set("n", "<leader>U", function()

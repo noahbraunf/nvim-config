@@ -1,14 +1,19 @@
 -- Autocmds are automatically loaded on the VeryLazy event
 -- Default autocmds that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/autocmds.lua
 -- Add any additional autocmds here
-vim.api.nvim_create_autocmd({
-  "BufNewFile",
-  "BufRead",
-}, {
-  pattern = "*.typ",
-  callback = function()
-    vim.bo.filetype = "typst"
-    vim.bo.backupcopy = "yes"
+local group = vim.api.nvim_create_augroup("user_autocmds", { clear = true })
+
+vim.filetype.add({
+  extension = {
+    typ = "typst",
+  },
+})
+
+vim.api.nvim_create_autocmd("FileType", {
+  group = group,
+  pattern = "typst",
+  callback = function(event)
+    vim.bo[event.buf].backupcopy = "yes"
   end,
 })
 -- Determine the project root; here we use the current working directory.
@@ -30,6 +35,7 @@ local function write_server_name()
 end
 
 vim.api.nvim_create_autocmd("BufReadPre", {
+  group = group,
   pattern = { "*.tex", "*.typ" },
   callback = write_server_name,
 })
@@ -45,15 +51,7 @@ vim.api.nvim_create_user_command("TypstInverseSearch", function(opts)
   local line = tonumber(args[1])
   local file = args[2]
   -- Open the file (if not already open) and jump to the requested line.
-  vim.cmd("edit " .. file)
+  vim.cmd.edit({ args = { file } })
   vim.api.nvim_win_set_cursor(0, { line, 0 })
   -- Optionally, you can echo a message or set a mark here.
-end, { nargs = "+" })
-
--- Disable make opening quickfix list
-vim.api.nvim_create_autocmd("QuickFixCmdPost", {
-  pattern = { "make" },
-  callback = function()
-    -- Override default quickfix popup behavior
-  end,
-})
+end, { nargs = "+", force = true })

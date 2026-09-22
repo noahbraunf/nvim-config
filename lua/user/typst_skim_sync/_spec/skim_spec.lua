@@ -29,44 +29,71 @@ describe("skim builders", function()
   it("_build_open_pdf_js escapes embedded quotes via %q", function()
     local js = skim._build_open_pdf_js([[/tmp/wei"rd.pdf]])
     -- The raw " must not appear unescaped inside Path("...")
-    assert.is_not_nil(js:find([[Path%("/tmp/wei\"rd%.pdf"%)]])
-                   or js:find([[Path%("/tmp/wei\\"rd%.pdf"%)]]))
+    assert.is_not_nil(js:find([[Path%("/tmp/wei\"rd%.pdf"%)]]) or js:find([[Path%("/tmp/wei\\"rd%.pdf"%)]]))
   end)
 end)
 
-describe("skim shell wrapper", function()
-  local original_system, original_shell_error
+describe("skim process wrapper", function()
+  local original_system
 
   before_each(function()
-    original_system = vim.fn.system
-    original_shell_error = vim.v.shell_error
+    original_system = vim.system
   end)
 
   after_each(function()
-    vim.fn.system = original_system
+    vim.system = original_system
   end)
 
-  it("passes JXA via osascript -l JavaScript -e", function()
+  local function mock_system(result)
     local captured
-    vim.fn.system = function(cmd) captured = cmd; return "" end
+    vim.system = function(cmd, opts)
+      captured = { cmd = cmd, opts = opts }
+      return {
+        wait = function()
+          return result or { code = 0 }
+        end,
+      }
+    end
+    return function()
+      return captured
+    end
+  end
+
+  it("passes JXA to osascript as structured arguments", function()
+    local get_captured = mock_system()
     skim.open_pdf("/tmp/foo.pdf")
-    assert.is_not_nil(captured:find("osascript %-l JavaScript %-e"))
+    local captured = get_captured()
+    assert.same({ "osascript", "-l", "JavaScript", "-e" }, vim.list_slice(captured.cmd, 1, 4))
+    assert.is_not_nil(captured.cmd[5]:find('Path("/tmp/foo.pdf")', 1, true))
+    assert.same({ text = true }, captured.opts)
   end)
 
-  it("escapes single quotes in the JXA payload for the shell", function()
-    local captured
-    vim.fn.system = function(cmd) captured = cmd; return "" end
+  it("passes single quotes literally without shell escaping", function()
+    local get_captured = mock_system()
     skim.open_pdf("/tmp/it's.pdf")
-    -- a bare ' inside the single-quoted shell argument would close it; verify our '\'' escape
-    assert.is_not_nil(captured:find("'\\''"))
+    assert.is_not_nil(get_captured().cmd[5]:find("/tmp/it's.pdf", 1, true))
   end)
 
   it("is_installed invokes osascript with the Skim id query", function()
-    local captured
-    vim.fn.system = function(cmd) captured = cmd; return "" end
+    local get_captured = mock_system()
     skim.is_installed()
-    assert.is_not_nil(captured:find("osascript"))
-    assert.is_not_nil(captured:find("Skim"))
-    assert.is_not_nil(captured:find("%.id%(%)"))
+    local captured = get_captured()
+    assert.same({ "osascript", "-l", "JavaScript", "-e" }, vim.list_slice(captured.cmd, 1, 4))
+    assert.is_not_nil(captured.cmd[5]:find("Skim"))
+    assert.is_not_nil(captured.cmd[5]:find("%.id%(%)"))
+  end)
+
+  it("returns false when osascript exits unsuccessfully", function()
+    mock_system({ code = 1 })
+    assert.is_false(skim.open_pdf("/tmp/foo.pdf"))
+    assert.is_false(skim.is_installed())
+  end)
+
+  it("returns false when osascript cannot be started", function()
+    vim.system = function()
+      error("not executable")
+    end
+    assert.is_false(skim.open_pdf("/tmp/foo.pdf"))
+    assert.is_false(skim.is_installed())
   end)
 end)

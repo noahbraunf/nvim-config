@@ -922,7 +922,7 @@ function M.start()
   local server = process.spawn(main_file, root, function(hosts)
     local ctrl = control.connect(hosts.control)
     local d = data.connect(hosts.data, function(jump)
-      skim.goto(pdf, jump.page, jump.x, jump.y)
+      skim.goto_page(pdf, jump.page, jump.x, jump.y)
     end)
     state = {
       server = server,
@@ -1088,7 +1088,7 @@ git commit -m "docs: describe typst-skim-sync module in CLAUDE.md"
 **Spec coverage:**
 - ✅ "Compile-on-save" — already covered by tinymist's `exportPdf = "onType"` (set earlier, not part of this plan).
 - ✅ "View in Skim live" — `M.start()` calls `skim.open_pdf` and the existing tinymist export keeps the PDF fresh.
-- ✅ "Jump to correct spot" — Task 6 wires `CursorMoved` → control plane → data plane → `skim.goto`.
+- ✅ "Jump to correct spot" — Task 6 wires `CursorMoved` → control plane → data plane → `skim.goto_page`.
 - ⚠️ **Risk: Skim may not auto-reload without user config.** The plan documents this in the wrap-up message but doesn't enforce it. Acceptable — it's a Skim preference toggle, not code.
 - ⚠️ **Risk: y-axis convention may be flipped between tinymist's "pt" coordinates and Skim's "at" point.** PDF user space has origin at bottom-left; tinymist's render output is computed against typst's frame coordinates which are top-left-origin. If the first end-to-end test (Task 6 step 2) jumps to the wrong vertical position, fix in `skim.lua` by transforming `y -> page_height - y` after fetching the page height via JXA. **Adding a probe step to Task 2's manual smoke test would catch this — but I'd rather see real behavior first to know whether transformation is needed at all.**
 
@@ -1097,7 +1097,7 @@ git commit -m "docs: describe typst-skim-sync module in CLAUDE.md"
 **Type consistency:**
 - `process.spawn` → callback receives `{ control, data }` (host:port strings). Used by `init.lua` Task 6 as `hosts.control`/`hosts.data` ✅
 - `data.connect` callback receives `{ page, x, y }` matching `parser.parse_jump` return shape ✅
-- `skim.goto(pdf, page, x, y)` matches the call site in `init.lua` ✅
+- `skim.goto_page(pdf, page, x, y)` matches the call site in `init.lua` ✅
 - `control.scroll_to(ctrl, filepath, line, character)` matches usage ✅
 
 **Open questions deferred to execution:**

@@ -1,4 +1,4 @@
-local version = require("user.typst_skim_sync.version")
+local version = require("user.typst_sioyek_sync.version")
 local M = {}
 
 local function find_tinymist()

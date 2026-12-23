@@ -1,4 +1,4 @@
-local parser = require("user.typst_skim_sync.parser")
+local parser = require("user.typst_sioyek_sync.parser")
 
 describe("parse_jump", function()
   it("returns nil for non-jump input", function()

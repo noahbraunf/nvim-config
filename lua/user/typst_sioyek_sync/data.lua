@@ -1,5 +1,5 @@
-local websocat = require("user.typst_skim_sync._websocat")
-local parser = require("user.typst_skim_sync.parser")
+local websocat = require("user.typst_sioyek_sync._websocat")
+local parser = require("user.typst_sioyek_sync.parser")
 local M = {}
 
 ---Connect to the data plane.

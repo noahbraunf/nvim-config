@@ -16,6 +16,9 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo[event.buf].backupcopy = "yes"
   end,
 })
+-- Track files created by this instance, even if the working directory changes.
+local socket_files = {}
+
 -- Determine the project root; here we use the current working directory.
 -- (You can use a more sophisticated project detection if desired.)
 local function write_server_name()
@@ -28,6 +31,7 @@ local function write_server_name()
     if f then
       f:write(servername)
       f:close()
+      socket_files[socket_file] = servername
     else
       print("Could not open " .. socket_file .. " for writing")
     end
@@ -40,8 +44,24 @@ vim.api.nvim_create_autocmd("BufReadPre", {
   callback = write_server_name,
 })
 
--- Define a command to handle inverse search requests from Skim.
--- This command is invoked by your skim-inverse.sh script.
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = group,
+  callback = function()
+    for socket_file, servername in pairs(socket_files) do
+      local f = io.open(socket_file, "r")
+      if f then
+        local contents = f:read("*a")
+        f:close()
+        if contents == servername then
+          os.remove(socket_file)
+        end
+      end
+    end
+  end,
+})
+
+-- Define a command to handle inverse search requests from an external PDF viewer.
+-- Usage: nvim --server <socket> --remote-send ':TypstInverseSearch <line> <file><CR>'
 vim.api.nvim_create_user_command("TypstInverseSearch", function(opts)
   local args = opts.fargs
   if #args < 2 then

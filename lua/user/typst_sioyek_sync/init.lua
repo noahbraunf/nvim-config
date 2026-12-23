@@ -1,8 +1,8 @@
-local process = require("user.typst_skim_sync.process")
-local control = require("user.typst_skim_sync.control")
-local data = require("user.typst_skim_sync.data")
-local skim = require("user.typst_skim_sync.skim")
-local websocat = require("user.typst_skim_sync._websocat")
+local process = require("user.typst_sioyek_sync.process")
+local control = require("user.typst_sioyek_sync.control")
+local data = require("user.typst_sioyek_sync.data")
+local viewer = require("user.typst_sioyek_sync.sioyek")
+local websocat = require("user.typst_sioyek_sync._websocat")
 
 local M = {
   debug = false,
@@ -53,10 +53,10 @@ local function buf_is_main()
 end
 
 local function setup_autocmds()
-  local group = vim.api.nvim_create_augroup("TypstSkimSync", { clear = true })
+  local group = vim.api.nvim_create_augroup("TypstSioyekSync", { clear = true })
   -- On save: compile the PDF ourselves (the LSP's exportPdf hook isn't
   -- reliable), then once it's on disk, ask tinymist preview to resolve
-  -- cursor → page coords and tell Skim to jump.
+  -- cursor → page coords and tell Sioyek to jump.
   local function log(msg)
     if not M.debug then return end
     local f = io.open("/tmp/tss-debug.log", "a")
@@ -77,7 +77,7 @@ local function setup_autocmds()
       compile(state.main_file, state.pdf, state.root, function(ok)
         log("compile " .. (ok and "ok" or "failed"))
         if not ok then
-          vim.notify("typst-skim-sync: tinymist compile failed", vim.log.levels.WARN)
+          vim.notify("typst-sioyek-sync: tinymist compile failed", vim.log.levels.WARN)
           return
         end
         if not buf_is_main() then return end
@@ -90,9 +90,9 @@ local function setup_autocmds()
 end
 
 function M.start()
-  if state then vim.notify("TypstSkimSync already running", vim.log.levels.WARN); return end
-  if not skim.is_installed() then
-    vim.notify("Skim is not installed", vim.log.levels.ERROR); return
+  if state then vim.notify("TypstSioyekSync already running", vim.log.levels.WARN); return end
+  if not viewer.is_installed() then
+    vim.notify("sioyek not found (expected ~/.local/bin/sioyek or sioyek on PATH)", vim.log.levels.ERROR); return
   end
   if not websocat.find() then
     vim.notify("websocat not found (install typst-preview.nvim or put websocat on PATH)", vim.log.levels.ERROR); return
@@ -123,7 +123,7 @@ function M.start()
           f:close()
         end
       end
-      skim.goto_page(pdf, jump.page, jump.x, jump.y)
+      viewer.goto_page(pdf, jump.page, jump.x, jump.y)
     end)
     state = {
       server = server,
@@ -134,8 +134,8 @@ function M.start()
       root = root,
       augroup = setup_autocmds(),
     }
-    skim.open_pdf(pdf)
-    vim.notify("TypstSkimSync started", vim.log.levels.INFO)
+    viewer.open_pdf(pdf)
+    vim.notify("TypstSioyekSync started", vim.log.levels.INFO)
   end, function(code)
     if state then M.stop() end
     if code ~= 0 then vim.notify("tinymist preview exited with code " .. code, vim.log.levels.WARN) end
@@ -149,7 +149,7 @@ function M.stop()
   pcall(state.ctrl.kill)
   pcall(state.server.kill)
   state = nil
-  vim.notify("TypstSkimSync stopped", vim.log.levels.INFO)
+  vim.notify("TypstSioyekSync stopped", vim.log.levels.INFO)
 end
 
 function M.sync_now()

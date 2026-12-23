@@ -35,7 +35,21 @@ return {
       },
       completion = {
         ghost_text = {
-          enabled = true,
+          enabled = false,
+        },
+        list = {
+          selection = {
+            preselect = function()
+              local line = vim.api.nvim_get_current_line()
+              local is_doc = line:match("^%s*///[^/]") or line:match("^%s*///$") or line:match("^%s*//!")
+              -- Let Tab jump between doc fields until a completion is explicitly selected.
+              return not (
+                vim.bo.filetype == "zig"
+                and is_doc
+                and require("blink.cmp").snippet_active({ direction = 1 })
+              )
+            end,
+          },
         },
       },
       keymap = {

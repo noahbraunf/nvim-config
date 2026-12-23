@@ -7,9 +7,12 @@ return {
     vim.g.vimtex_quickfix_mode = 0
 
     vim.g.tex_flavor = "latex"
-    vim.g.vimtex_view_method = "skim"
-    vim.g.vimtex_view_skim_sync = 1
-    vim.g.vimtex_view_skim_activate = 1
+    vim.g.vimtex_view_method = "sioyek"
+    -- Wrapper strips Qt 6.8.2 env vars that crash the Homebrew-Qt sioyek build.
+    vim.g.vimtex_view_sioyek_exe = vim.fn.expand("~/.local/bin/sioyek")
+    -- Sioyek splits the callback command on spaces; v:progpath may point into
+    -- ~/Library/Application Support, so use Bob's space-free launcher.
+    vim.g.vimtex_callback_progpath = vim.fn.expand("~/.local/share/bob/nvim-bin/nvim")
     vim.g.vimtex_compiler_latexmk = {
       out_dir = "build",
       options = {

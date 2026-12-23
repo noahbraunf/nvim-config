@@ -1,4 +1,4 @@
-local m = require("user.typst_skim_sync")
+local m = require("user.typst_sioyek_sync")
 
 describe("_pdf_path_for", function()
   it("rewrites .typ to .pdf", function()

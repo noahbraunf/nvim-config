@@ -1,0 +1,14 @@
+diff --git a/lsp/src/bqn.rs b/lsp/src/bqn.rs
+index 94541f0..7c91fa3 100644
+--- a/lsp/src/bqn.rs
++++ b/lsp/src/bqn.rs
+@@ -95,3 +95,3 @@ fn compile_impl(code: &str) -> Result<BQNResult, cbqn::Error> {
+             r#"{
+-                compiler ← ⟨"", "", 𝕨⟩ •BQN 𝕩
++                compiler ← ⟨"/", "", 𝕨⟩ •BQN 𝕩
+                 (1 ⋈ Compiler)⎊{𝕊: 0 ⋈ •CurrentError@}
+@@ -106,3 +106,3 @@ fn compile_impl(code: &str) -> Result<BQNResult, cbqn::Error> {
+                 •BQN∘⋈¨ ∾𝕩,
+-                {(""‿"."‿""⊸•BQN '•'⊸∾)¨⌾((¬𝕩∊•listsys)⊸/) 𝕩}
++                {("/"‿"."‿""⊸•BQN '•'⊸∾)¨⌾((¬𝕩∊•listsys)⊸/) 𝕩}
+             ⟩}"#,

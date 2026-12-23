@@ -2,6 +2,8 @@ return {
   {
     "neovim/nvim-lspconfig",
     opts = {
+      -- Texlab exposes reference descriptions through hover as well as inlay hints.
+      inlay_hints = { exclude = { "vue", "tex", "plaintex" } },
       diagnostics = {
         virtual_text = {
           current_line = true,

@@ -1,4 +1,4 @@
-local v = require("user.typst_skim_sync.version")
+local v = require("user.typst_sioyek_sync.version")
 
 describe("parse_version", function()
   it("parses a tinymist --version output line", function()
@@ -74,7 +74,7 @@ describe("probe", function()
     end
 
     assert.is_nil(v.probe("tinymist"))
-    assert.same({ "typst-skim-sync: tinymist --version failed", vim.log.levels.WARN }, notification)
+    assert.same({ "typst-sioyek-sync: tinymist --version failed", vim.log.levels.WARN }, notification)
   end)
 
   it("warns and returns nil when the command cannot start", function()
@@ -87,7 +87,7 @@ describe("probe", function()
     end
 
     assert.is_nil(v.probe("tinymist"))
-    assert.same({ "typst-skim-sync: tinymist --version failed", vim.log.levels.WARN }, notification)
+    assert.same({ "typst-sioyek-sync: tinymist --version failed", vim.log.levels.WARN }, notification)
   end)
 
   it("preserves the parse warning for unexpected output", function()
@@ -104,7 +104,7 @@ describe("probe", function()
     end
 
     assert.is_nil(v.probe("tinymist"))
-    assert.same({ "typst-skim-sync: could not parse tinymist version", vim.log.levels.WARN }, notification)
+    assert.same({ "typst-sioyek-sync: could not parse tinymist version", vim.log.levels.WARN }, notification)
   end)
 
   it("returns the version while warning outside the tested 0.15.x range", function()

@@ -41,18 +41,18 @@ function M.probe(bin)
     return vim.system({ bin, "--version" }, { text = true }):wait()
   end)
   if not ok or result.code ~= 0 then
-    vim.notify("typst-skim-sync: tinymist --version failed", vim.log.levels.WARN)
+    vim.notify("typst-sioyek-sync: tinymist --version failed", vim.log.levels.WARN)
     return nil
   end
   local parsed = M.parse_version(result.stdout)
   if not parsed then
-    vim.notify("typst-skim-sync: could not parse tinymist version", vim.log.levels.WARN)
+    vim.notify("typst-sioyek-sync: could not parse tinymist version", vim.log.levels.WARN)
     return nil
   end
   if not M.is_supported(parsed) then
     vim.notify(
       string.format(
-        "typst-skim-sync: tinymist %d.%d.%d is outside tested range %d.%d.x — preview protocol may have changed",
+        "typst-sioyek-sync: tinymist %d.%d.%d is outside tested range %d.%d.x — preview protocol may have changed",
         parsed.major,
         parsed.minor,
         parsed.patch,

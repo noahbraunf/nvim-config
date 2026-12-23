@@ -1,4 +1,4 @@
-local websocat = require("user.typst_skim_sync._websocat")
+local websocat = require("user.typst_sioyek_sync._websocat")
 local M = {}
 
 ---Connect to the control plane and return a handle.

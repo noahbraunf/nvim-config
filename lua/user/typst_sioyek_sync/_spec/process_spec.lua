@@ -1,4 +1,4 @@
-local process = require("user.typst_skim_sync.process")
+local process = require("user.typst_sioyek_sync.process")
 
 describe("_scan_hosts", function()
   it("extracts data plane host", function()

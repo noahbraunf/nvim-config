@@ -1,4 +1,4 @@
-local control = require("user.typst_skim_sync.control")
+local control = require("user.typst_sioyek_sync.control")
 
 describe("control message builders", function()
   it("build_panel_scroll_to encodes the expected shape with 0-indexed positions", function()
